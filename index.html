@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Kyzoria</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #1b1240;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	visibility: hidden;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<button id="kz-plein" type="button" title="Grand écran" aria-label="Grand écran" style="position:fixed;top:calc(13vmin + 10px);left:10px;z-index:10;display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(255,211,74,.7);border-radius:10px;background:rgba(27,18,64,.72);color:#ffd34a;font:600 14px system-ui,sans-serif;cursor:pointer">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path id="kz-plein-ico" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="kz-plein-txt">Grand écran</span>
+		</button>
+<script>
+// (21/11, « le jeu rame ») le moteur redemande à chaque image quel framebuffer est branché et
+// quel viewport/scissor est en place (getParameter). Chaque question peut forcer le navigateur à
+// attendre la carte graphique. On garde ici la dernière valeur en mémoire en suivant les appels
+// bindFramebuffer / deleteFramebuffer / viewport / scissor / enable / disable, et on répond sans
+// interroger le GPU (framebuffer branché, viewport, rectangle et marche/arrêt du scissor).
+//   ?questions  : ancien fonctionnement (on pose toutes les questions au GPU)
+//   ?verifier   : on répond de mémoire ET on pose la vraie question, puis on compare (window.kzGL)
+(function(){
+  const q=location.search;
+  const ancien=/[?&]questions(=|&|$)/.test(q), verifier=/[?&]verifier(=|&|$)/.test(q);
+  const S=window.kzGL={memoire:!ancien, verifier:verifier, evitees:0, demandees:0, comparaisons:0, differences:0, exemples:[]};
+  // ?mesure : petit compteur en haut à droite (temps moyen par image sur les 2 dernières secondes)
+  if(/[?&]mesure(=|&|$)/.test(q)) addEventListener('DOMContentLoaded',function(){
+    const d=document.createElement('div');
+    d.style.cssText='position:fixed;top:4px;right:6px;z-index:20;font:600 13px monospace;color:#ffd34a;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:6px;pointer-events:none';
+    document.body.appendChild(d);
+    let n=0, t0=performance.now();
+    (function boucle(t){ n++; if(t-t0>=2000){ d.textContent=(ancien?'ancien':'mémoire')+' · '+((t-t0)/n).toFixed(1)+' ms/image · '+Math.round(n*1000/(t-t0))+' i/s'; n=0; t0=t; } requestAnimationFrame(boucle); })(t0);
+  });
+  const G=window.WebGL2RenderingContext;
+  if(ancien||!G) return;
+  const P=G.prototype;
+  const FB=0x8D40, DRAW_FB=0x8CA9, READ_FB=0x8CA8;
+  const DRAW_BINDING=0x8CA6, READ_BINDING=0x8CAA, VIEWPORT=0x0BA2, SCISSOR_BOX=0x0C10, SCISSOR_TEST=0x0C11, MAX_VP=0x0D3A;
+  const vGet=P.getParameter, vBind=P.bindFramebuffer, vDel=P.deleteFramebuffer, vVp=P.viewport, vSc=P.scissor, vEn=P.enable, vDis=P.disable;
+  const etats=new WeakMap();   // un état par contexte WebGL
+  const effaces=new WeakSet(); // framebuffers supprimés (les rebrancher est une erreur : on ne devine pas)
+  // undefined = pas encore connu : la première fois on demande vraiment au GPU, ensuite on suit
+  function etat(gl){ let e=etats.get(gl); if(!e){ e={draw:undefined, read:undefined, vp:undefined, sc:undefined, st:undefined, max:undefined}; etats.set(gl,e); } return e; }
+  function perdu(gl){ if(gl.isContextLost()){ etats.delete(gl); return true; } return false; }
+  P.bindFramebuffer=function(cible, fb){
+    const r=vBind.call(this, cible, fb);
+    const e=etat(this);
+    // cas douteux (contexte perdu, framebuffer supprimé, cible inconnue) : on oublie, le GPU répondra
+    const sur=!perdu(this) && !(fb && effaces.has(fb));
+    const v=fb||null;
+    if(cible===FB){ e.draw=sur?v:undefined; e.read=sur?v:undefined; }
+    else if(cible===DRAW_FB) e.draw=sur?v:undefined;
+    else if(cible===READ_FB) e.read=sur?v:undefined;
+    return r;
+  };
+  P.deleteFramebuffer=function(fb){
+    const r=vDel.call(this, fb);
+    if(fb){ effaces.add(fb); const e=etat(this);
+      // supprimer le framebuffer branché le débranche (retour à l'écran)
+      if(e.draw===fb) e.draw=null; if(e.read===fb) e.read=null; }
+    return r;
+  };
+  function rect(x,y,w,h){ return new Int32Array([x,y,w,h]); } // même conversion que WebGL (entiers 32 bits)
+  P.viewport=function(x,y,w,h){
+    const r=vVp.call(this,x,y,w,h);
+    const e=etat(this), v=rect(x,y,w,h);
+    if(perdu(this)) return r;
+    if(v[2]<0||v[3]<0) return r; // largeur/hauteur négative : refusé par WebGL, rien ne change
+    if(e.max===undefined) e.max=vGet.call(this, MAX_VP);
+    if(e.max){ v[2]=Math.min(v[2], e.max[0]); v[3]=Math.min(v[3], e.max[1]); }
+    e.vp=v; return r;
+  };
+  P.scissor=function(x,y,w,h){
+    const r=vSc.call(this,x,y,w,h);
+    const e=etat(this), v=rect(x,y,w,h);
+    if(perdu(this)) return r;
+    if(v[2]<0||v[3]<0) return r;
+    e.sc=v; return r;
+  };
+  P.enable=function(c){ const r=vEn.call(this,c); if(c===SCISSOR_TEST && !perdu(this)) etat(this).st=true; return r; };
+  P.disable=function(c){ const r=vDis.call(this,c); if(c===SCISSOR_TEST && !perdu(this)) etat(this).st=false; return r; };
+  function pareil(a,b){
+    if(a===b) return true;
+    if(a instanceof Int32Array && b instanceof Int32Array) return a.length===b.length && a.every((x,i)=>x===b[i]);
+    return false;
+  }
+  function decrire(v){ return v instanceof Int32Array ? '['+Array.from(v).join(',')+']' : (v===null?'null':(v&&v.name!==undefined?'fb#'+v.name:String(v))); }
+  P.getParameter=function(nom){
+    let cle;
+    if(nom===DRAW_BINDING) cle='draw'; else if(nom===READ_BINDING) cle='read';
+    else if(nom===VIEWPORT) cle='vp'; else if(nom===SCISSOR_BOX) cle='sc'; else if(nom===SCISSOR_TEST) cle='st';
+    else return vGet.call(this, nom);
+    if(perdu(this)) return vGet.call(this, nom);
+    const e=etat(this);
+    if(e[cle]===undefined){ S.demandees++; const v=vGet.call(this, nom); e[cle]=(v instanceof Int32Array)?new Int32Array(v):v; return v; }
+    const m=e[cle], rep=(m instanceof Int32Array)?new Int32Array(m):m; // copie, comme le vrai getParameter
+    S.evitees++;
+    if(S.verifier){
+      const vrai=vGet.call(this, nom); S.comparaisons++;
+      if(!pareil(rep, vrai)){ S.differences++; if(S.exemples.length<20) S.exemples.push(cle+' mémoire='+decrire(rep)+' vrai='+decrire(vrai)); }
+      return vrai;
+    }
+    return rep;
+  };
+})();
+</script>
+<script>
+// (19/11) quand le téléphone tourne, certains navigateurs (ou l'appli) préviennent mal le jeu :
+// on lui redit plusieurs fois que la taille de la page a changé
+(function(){
+  function redire(){ [120,400,900].forEach(function(d){ setTimeout(function(){ try{ window.dispatchEvent(new Event('resize')); }catch(e){} }, d); }); }
+  window.addEventListener('orientationchange', redire);
+  try{ if(screen.orientation) screen.orientation.addEventListener('change', redire); }catch(e){}
+  try{ if(window.visualViewport) window.visualViewport.addEventListener('resize', redire); }catch(e){}
+  try{ window.matchMedia('(orientation: landscape)').addEventListener('change', redire); }catch(e){}
+})();
+</script>
+<script>
+(function(){
+  // bouton « Grand écran » : le jeu prend tout l'écran (et on en sort avec le même bouton ou Échap)
+  const b=document.getElementById('kz-plein'), txt=document.getElementById('kz-plein-txt'), ico=document.getElementById('kz-plein-ico');
+  const el=document.documentElement;
+  const peut=document.fullscreenEnabled||document.webkitFullscreenEnabled;
+  if(!peut){ b.remove(); return; }
+  const actif=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  function maj(){
+    const a=!!actif();
+    txt.textContent=a?'Petit écran':'Grand écran';
+    ico.setAttribute('d',a?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+  }
+  b.addEventListener('click',function(){
+    try{
+      if(actif()) (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+      else { const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el); if(p&&p.catch) p.catch(()=>{}); }
+    }catch(e){}
+    const c=document.getElementById('canvas'); if(c) setTimeout(()=>c.focus(),50);
+  });
+  document.addEventListener('fullscreenchange',maj); document.addEventListener('webkitfullscreenchange',maj);
+  // le bouton se fait discret pendant qu'on joue, et revient quand la souris bouge
+  let t=null; function montrer(){ b.style.opacity='1'; clearTimeout(t); t=setTimeout(()=>{ b.style.opacity='0.5'; },3000); }
+  b.style.transition='opacity .4s'; document.addEventListener('mousemove',montrer); document.addEventListener('touchstart',montrer); montrer();
+})();
+</script>
+		<div id="kz-charge" style="position:fixed;left:50%;bottom:14%;transform:translateX(-50%);width:min(440px,80vw);text-align:center;font:600 17px system-ui,sans-serif;color:#ffd34a;z-index:9;text-shadow:0 2px 4px #000">
+			<div id="kz-charge-txt">Chargement de Kyzoria…</div>
+			<div style="margin-top:10px;height:14px;border:2px solid rgba(255,211,74,.8);border-radius:9px;background:rgba(27,18,64,.8);overflow:hidden"><div id="kz-charge-barre" style="height:100%;width:0;background:linear-gradient(90deg,#ffb020,#ffe27a);transition:width .25s"></div></div>
+			<div id="kz-charge-info" style="margin-top:8px;font:500 13px system-ui,sans-serif;color:#e8dcff"></div>
+		</div>
+<script>
+(function(){
+  const PARTS={'index.wasm':{p:['p/w0.wasm?h=1a44870982'],type:'application/wasm',taille:10084297},
+               'index.pck':{p:['p/k00.wasm?h=233a0b31b4', 'p/k01.wasm?h=f6410bab60', 'p/k02.wasm?h=8b70f7b906', 'p/k03.wasm?h=7a1d76ae4a', 'p/k04.wasm?h=e5cae00214'],type:'application/octet-stream',taille:68383982}};
+  const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
+  const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
+  // écran de chargement : on voit la barre avancer, puis « Préparation du jeu » pendant le démarrage
+  let depuisAppareil=0, reseau=0, prepare=false;
+  const mo=n=>Math.round(n/1e6);
+  function maj(){
+    if(prepare) return;
+    const p=Math.min(1,recu/total);
+    barre.style.width=(p*85).toFixed(1)+'%';
+    if(reseau===0&&depuisAppareil>0){ txt.textContent='Ouverture de Kyzoria… '+Math.floor(p*100)+' %'; info.textContent='Le jeu est déjà gardé dans ton appareil.'; }
+    else { txt.textContent='Téléchargement de Kyzoria… '+Math.floor(p*100)+' %'; info.textContent=mo(recu)+' / '+mo(total)+' Mo · la prochaine fois, ce sera bien plus rapide'; }
+  }
+  maj();
+  let pas=0;
+  function preparer(){
+    prepare=true; txt.textContent='Préparation du jeu…'; info.textContent='Encore quelques secondes';
+    (function avance(){ if(!label.isConnected) return; pas++; barre.style.width=(85+14*(1-Math.exp(-pas/12))).toFixed(1)+'%'; setTimeout(avance,250); })();
+  }
+  window.kzPret=function(){ barre.style.width='100%'; setTimeout(()=>label.remove(),150); };
+  // le jeu est gardé dans le navigateur après le premier chargement (une boîte par version) :
+  // les fois suivantes, il démarre sans tout retélécharger
+  const VERSION='kyzoria-374e783c8a6f';
+  const boite=(async()=>{ try{
+      const c=window.caches; if(!c) return null;
+      for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==VERSION) c.delete(n);
+      return await c.open(VERSION);
+    }catch(e){ return null; } })();
+  async function lire(url){
+    const b=await boite;
+    if(b){ try{ const g=await b.match(url); if(g){ const bl=await g.blob(); recu+=bl.size; depuisAppareil+=bl.size; maj(); return bl; } }catch(e){} }
+    const r=await fetch(url); if(!r.ok) throw new Error(url+' '+r.status);
+    const lecteur=r.body.getReader(); const morceaux=[];
+    for(;;){ const {done,value}=await lecteur.read(); if(done) break; morceaux.push(value); recu+=value.length; reseau+=value.length; maj(); }
+    const bl=new Blob(morceaux);
+    if(b){ try{ b.put(url,new Response(bl)).catch(()=>{}); }catch(e){} }
+    return bl;
+  }
+  const caches={}, donnes={};
+  function assembler(nom){
+    if(!caches[nom]) caches[nom]=(async()=>{
+      const o=PARTS[nom];
+      // Téléchargement par vagues de 3 morceaux (évite de saturer les mobiles/tablettes)
+      // puis décompression en flux en libérant chaque morceau aussitôt (pic RAM réduit)
+      const blobs=new Array(o.p.length);
+      let idx=0;
+      async function worker(){
+        while(idx<o.p.length){
+          const i=idx++;
+          blobs[i]=await lire(o.p[i]);
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(3,o.p.length)}, worker));
+      let buf;
+      try{
+        let k=0;
+        const src=new ReadableStream({
+          async pull(ctrl){
+            if(k>=blobs.length){ ctrl.close(); return; }
+            const bl=blobs[k]; blobs[k]=null; k++;
+            await new Promise(r=>setTimeout(r,0));
+            const rd=bl.stream().getReader();
+            for(;;){ const {done,value}=await rd.read(); if(done) break; ctrl.enqueue(value); }
+          }
+        });
+        const flux=src.pipeThrough(new DecompressionStream('gzip'));
+        buf=await new Response(flux).arrayBuffer();
+      }catch(e){
+        // (6/12) morceau abîmé ou mélangé avec une ancienne version : on vide la boîte et on recharge une fois
+        try{ await window.caches.delete(VERSION); }catch(_){}
+        let deja=false; try{ deja=sessionStorage.getItem('kzRecharge')==='1'; sessionStorage.setItem('kzRecharge','1'); }catch(_){}
+        if(!deja){ location.reload(); }
+        throw e;
+      }
+      return {buf,type:o.type};
+    })();
+    return caches[nom];
+  }
+  const fetchOrig=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    const url=typeof input==='string'?input:(input&&input.url)||'';
+    const nom=Object.keys(PARTS).find(n=>url.split('?')[0].endsWith(n));
+    if(!nom) return fetchOrig(input,init);
+    return assembler(nom).then(({buf,type})=>{
+      // (20/11, « vérifie la RAM ») le moteur recopie le fichier chez lui : on lâche notre copie
+      // (sinon 140 Mo restaient en mémoire pendant toute la partie)
+      donnes[nom]=true; delete caches[nom];
+      if(donnes['index.wasm']&&donnes['index.pck']) preparer();
+      return new Response(buf,{status:200,headers:{'Content-Type':type,'Content-Length':String(buf.byteLength)}});
+    });
+  };
+  assembler('index.wasm'); assembler('index.pck');
+})();
+</script>
+<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":72554792,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			if (window.kzPret) window.kzPret();
+			setStatusMode('hidden');
+		}, (e) => { const l = document.getElementById('kz-charge'); if (l) l.remove(); displayFailureNotice(e); });
+	}
+}());
+		</script>
+	</body>
+</html>
+
