@@ -145,7 +145,9 @@ body {
   const etats=new WeakMap();   // un état par contexte WebGL
   const effaces=new WeakSet(); // framebuffers supprimés (les rebrancher est une erreur : on ne devine pas)
   // undefined = pas encore connu : la première fois on demande vraiment au GPU, ensuite on suit
-  function etat(gl){ let e=etats.get(gl); if(!e){ e={draw:undefined, read:undefined, vp:undefined, sc:undefined, st:undefined, max:undefined}; etats.set(gl,e); } return e; }
+  function etat(gl){ let e=etats.get(gl); if(!e){ e={draw:undefined, read:undefined, vp:undefined, sc:undefined, st:undefined, max:undefined}; etats.set(gl,e);
+    if(window.kzGPU===undefined){ try{ const ext=gl.getExtension('WEBGL_debug_renderer_info'); const r=ext?String(vGet.call(gl, ext.UNMASKED_RENDERER_WEBGL)||''):''; window.kzGPU=r; window.kzLogiciel=/swiftshader|software|llvmpipe|microsoft basic/i.test(r); }catch(_){ window.kzGPU=''; window.kzLogiciel=false; } }
+  } return e; }
   function perdu(gl){ if(gl.isContextLost()){ etats.delete(gl); return true; } return false; }
   P.bindFramebuffer=function(cible, fb){
     const r=vBind.call(this, cible, fb);
@@ -253,8 +255,8 @@ body {
 		</div>
 <script>
 (function(){
-  const PARTS={'index.wasm':{p:['p/w0.wasm?h=1a44870982'],type:'application/wasm',taille:10084297},
-               'index.pck':{p:['p/k00.wasm?h=233a0b31b4', 'p/k01.wasm?h=f6410bab60', 'p/k02.wasm?h=8b70f7b906', 'p/k03.wasm?h=7a1d76ae4a', 'p/k04.wasm?h=e5cae00214'],type:'application/octet-stream',taille:68383982}};
+  const PARTS={'index.wasm':{p:['p/w0.wasm?h=dba093b0f4'],type:'application/wasm',taille:10084297},
+               'index.pck':{p:['p/k00.wasm?h=76c52223e5', 'p/k01.wasm?h=f6410bab60', 'p/k02.wasm?h=58ba998de5', 'p/k03.wasm?h=4395c8ecf2', 'p/k04.wasm?h=53c83c3a82'],type:'application/octet-stream',taille:68388793}};
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
   // écran de chargement : on voit la barre avancer, puis « Préparation du jeu » pendant le démarrage
@@ -273,10 +275,19 @@ body {
     prepare=true; txt.textContent='Préparation du jeu…'; info.textContent='Encore quelques secondes';
     (function avance(){ if(!label.isConnected) return; pas++; barre.style.width=(85+14*(1-Math.exp(-pas/12))).toFixed(1)+'%'; setTimeout(avance,250); })();
   }
-  window.kzPret=function(){ barre.style.width='100%'; setTimeout(()=>label.remove(),150); };
+  window.kzPret=function(){ barre.style.width='100%'; label.remove(); };
+  const cnv=document.getElementById('canvas');
+  if(cnv) cnv.addEventListener('webglcontextlost',function(ev){
+    ev.preventDefault();
+    if(document.getElementById('kz-gl-perdu')) return;
+    const d=document.createElement('div'); d.id='kz-gl-perdu';
+    d.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(26,16,51,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 18px system-ui,sans-serif;color:#ffd34a;text-align:center;padding:24px';
+    d.innerHTML='<div>La carte graphique du navigateur a interrompu le jeu.</div><div style="font:400 14px system-ui,sans-serif;color:#e8dcff;max-width:440px">Clique sur Recharger (ou ferme quelques onglets si le PC manque de mémoire).</div><button type="button" onclick="location.reload()" style="padding:10px 22px;border-radius:10px;border:2px solid #ffd34a;background:#3a74e0;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer">Recharger Kyzoria</button>';
+    document.body.appendChild(d);
+  });
   // le jeu est gardé dans le navigateur après le premier chargement (une boîte par version) :
   // les fois suivantes, il démarre sans tout retélécharger
-  const VERSION='kyzoria-374e783c8a6f';
+  const VERSION='kyzoria-fc5a5ef8fa52';
   const boite=(async()=>{ try{
       const c=window.caches; if(!c) return null;
       for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==VERSION) c.delete(n);
@@ -350,7 +361,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":72554792,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":72559016,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
