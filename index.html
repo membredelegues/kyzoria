@@ -255,8 +255,8 @@ body {
 		</div>
 <script>
 (function(){
-  const PARTS={'index.wasm':{p:['p/w0.wasm?h=dba093b0f4'],type:'application/wasm',taille:10084297},
-               'index.pck':{p:['p/k00.wasm?h=76c52223e5', 'p/k01.wasm?h=f6410bab60', 'p/k02.wasm?h=58ba998de5', 'p/k03.wasm?h=4395c8ecf2', 'p/k04.wasm?h=53c83c3a82'],type:'application/octet-stream',taille:68388793}};
+  const PARTS={'index.wasm':{p:['p/w0.wasm?h=63e5829d22'],type:'application/wasm',taille:10084297},
+               'index.pck':{p:['p/k00.wasm?h=368bd3ddba', 'p/k01.wasm?h=f6410bab60', 'p/k02.wasm?h=2d7a31dd0a', 'p/k03.wasm?h=84ba9339ed', 'p/k04.wasm?h=4363d1850d'],type:'application/octet-stream',taille:68385831}};
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
   // écran de chargement : on voit la barre avancer, puis « Préparation du jeu » pendant le démarrage
@@ -287,7 +287,7 @@ body {
   });
   // le jeu est gardé dans le navigateur après le premier chargement (une boîte par version) :
   // les fois suivantes, il démarre sans tout retélécharger
-  const VERSION='kyzoria-fc5a5ef8fa52';
+  const VERSION='kyzoria-ded8ff5454b3';
   const boite=(async()=>{ try{
       const c=window.caches; if(!c) return null;
       for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==VERSION) c.delete(n);
@@ -361,7 +361,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":72559016,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":72557544,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
