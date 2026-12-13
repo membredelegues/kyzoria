@@ -255,8 +255,8 @@ body {
 		</div>
 <script>
 (function(){
-  const PARTS={'index.wasm':{p:['p/w0.wasm?h=8ebf7621a8'],type:'application/wasm',taille:10084297},
-               'index.pck':{p:['p/k00.wasm?h=ad8753adb2', 'p/k01.wasm?h=318325312e', 'p/k02.wasm?h=1da154420c', 'p/k03.wasm?h=6f9423a793', 'p/k04.wasm?h=d62598073f', 'p/k05.wasm?h=3f887031ab', 'p/k06.wasm?h=3540a9ccac'],type:'application/octet-stream',taille:84336983}};
+  const PARTS={'index.wasm':{p:['p/w0.wasm?h=60af8db41c'],type:'application/wasm',taille:10084297},
+               'index.pck':{p:['p/k00.wasm?h=091125d0ee', 'p/k01.wasm?h=318325312e', 'p/k02.wasm?h=8dbaf0c34e', 'p/k03.wasm?h=50c3d8a535', 'p/k04.wasm?h=c3a0fec766', 'p/k05.wasm?h=c24c7597ae', 'p/k06.wasm?h=2c5467b81b'],type:'application/octet-stream',taille:84337793}};
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
   // écran de chargement : on voit la barre avancer, puis « Préparation du jeu » pendant le démarrage
@@ -366,7 +366,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":88737368,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":88738184,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
