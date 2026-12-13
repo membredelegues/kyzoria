@@ -255,8 +255,8 @@ body {
 		</div>
 <script>
 (function(){
-  const PARTS={'index.wasm':{p:['p/w0.wasm?h=fd0361052c'],type:'application/wasm',taille:10084297},
-               'index.pck':{p:['p/k00.wasm?h=ba61dfce76', 'p/k01.wasm?h=318325312e', 'p/k02.wasm?h=cb4bb8cb67', 'p/k03.wasm?h=0639f4b2db', 'p/k04.wasm?h=3a1927af92', 'p/k05.wasm?h=bc30fd1e01', 'p/k06.wasm?h=170f66b36e'],type:'application/octet-stream',taille:84336947}};
+  const PARTS={'index.wasm':{p:['p/w0.wasm?h=8ebf7621a8'],type:'application/wasm',taille:10084297},
+               'index.pck':{p:['p/k00.wasm?h=ad8753adb2', 'p/k01.wasm?h=318325312e', 'p/k02.wasm?h=1da154420c', 'p/k03.wasm?h=6f9423a793', 'p/k04.wasm?h=d62598073f', 'p/k05.wasm?h=3f887031ab', 'p/k06.wasm?h=3540a9ccac'],type:'application/octet-stream',taille:84336983}};
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
   // écran de chargement : on voit la barre avancer, puis « Préparation du jeu » pendant le démarrage
@@ -285,13 +285,16 @@ body {
     d.innerHTML='<div>La carte graphique du navigateur a interrompu le jeu.</div><div style="font:400 14px system-ui,sans-serif;color:#e8dcff;max-width:440px">Clique sur Recharger (ou ferme quelques onglets si le PC manque de mémoire).</div><button type="button" onclick="location.reload()" style="padding:10px 22px;border-radius:10px;border:2px solid #ffd34a;background:#3a74e0;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer">Recharger Kyzoria</button>';
     document.body.appendChild(d);
   });
-  // le jeu est gardé dans le navigateur après le premier chargement (une boîte par version) :
-  // les fois suivantes, il démarre sans tout retélécharger
-  const VERSION='kyzoria-ea1a7e5418b0';
+  // le jeu est gardé dans le navigateur par empreinte de morceau (?h=…) :
+  // après une mise à jour, w0.wasm (10 Mo) et tout morceau inchangé restent en cache sans retéléchargement
+  const VERSION='kyzoria-chunks-v1';
+  const urlsValides=new Set([...PARTS['index.wasm'].p, ...PARTS['index.pck'].p].map(u=>new URL(u, location.href).href));
   const boite=(async()=>{ try{
       const c=window.caches; if(!c) return null;
       for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==VERSION) c.delete(n);
-      return await c.open(VERSION);
+      const b=await c.open(VERSION);
+      b.keys().then(ks=>{ for(const req of ks) if(!urlsValides.has(req.url)) b.delete(req); }).catch(()=>{});
+      return b;
     }catch(e){ return null; } })();
   async function lire(url){
     const b=await boite;
@@ -304,10 +307,12 @@ body {
     return bl;
   }
   const caches={}, donnes={};
+  const estMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+  const maxParallele=estMobile?3:6;
   function assembler(nom){
     if(!caches[nom]) caches[nom]=(async()=>{
       const o=PARTS[nom];
-      // Téléchargement par vagues de 3 morceaux (évite de saturer les mobiles/tablettes)
+      // Téléchargement parallèle (6 vagues sur PC, 3 sur mobile/tablette)
       // puis décompression en flux en libérant chaque morceau aussitôt (pic RAM réduit)
       const blobs=new Array(o.p.length);
       let idx=0;
@@ -317,7 +322,7 @@ body {
           blobs[i]=await lire(o.p[i]);
         }
       }
-      await Promise.all(Array.from({length:Math.min(3,o.p.length)}, worker));
+      await Promise.all(Array.from({length:Math.min(maxParallele,o.p.length)}, worker));
       let buf;
       try{
         let k=0;
@@ -361,7 +366,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":88736760,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":88737368,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
