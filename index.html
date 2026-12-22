@@ -368,8 +368,8 @@ body {
 		</div>
 <script>
 (function(){
-  const PARTS={'index.wasm':{p:['p/w0.wasm?h=3891bb686a'],type:'application/wasm',taille:10084297},
-               'index.pck':{p:['p/k00.wasm?h=5f6a062e3b', 'p/k01.wasm?h=aab51de3dd', 'p/k02.wasm?h=9e36fee9ba', 'p/k03.wasm?h=bd7d667ded', 'p/k04.wasm?h=79a4ff2dc9', 'p/k05.wasm?h=86c925a7d5', 'p/k06.wasm?h=2688ebd99a', 'p/k07.wasm?h=21a0f603e8', 'p/k08.wasm?h=06d7992ff5', 'p/k09.wasm?h=58473ceed5'],type:'application/octet-stream',taille:133118473}};
+  const PARTS={'index.wasm':{p:['p/w0.wasm?h=2d47912578'],type:'application/wasm',taille:10084297},
+               'index.pck':{p:['p/k00.wasm?h=ef852240ce', 'p/k01.wasm?h=aab51de3dd', 'p/k02.wasm?h=9e36fee9ba', 'p/k03.wasm?h=bd7d667ded', 'p/k04.wasm?h=79a4ff2dc9', 'p/k05.wasm?h=bd8b2d83a5', 'p/k06.wasm?h=1995d16684', 'p/k07.wasm?h=edd4cf4a67', 'p/k08.wasm?h=966cb8455a', 'p/k09.wasm?h=558f306725'],type:'application/octet-stream',taille:133118528}};
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
   const pct=document.getElementById('kz-charge-pct'), gemme=document.getElementById('kz-charge-gemme'), fond=document.getElementById('kz-fond');
@@ -414,7 +414,7 @@ body {
   });
   // le jeu est gardé dans le navigateur après le premier chargement (une boîte par version) :
   // les fois suivantes, il démarre sans tout retélécharger
-  const VERSION='kyzoria-1435dfb4a579';
+  const VERSION='kyzoria-494afd04c780';
   const boite=(async()=>{ try{
       const c=window.caches; if(!c) return null;
       for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==VERSION) c.delete(n);
@@ -488,7 +488,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":140549564,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":140550348,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
