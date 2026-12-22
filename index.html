@@ -4,6 +4,7 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>Kyzoria</title>
+		<link rel="preload" as="image" href="chargement.webp" fetchpriority="high">
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -128,6 +129,89 @@ body {
   const q=location.search;
   const ancien=/[?&]questions(=|&|$)/.test(q), verifier=/[?&]verifier(=|&|$)/.test(q);
   const S=window.kzGL={memoire:!ancien, verifier:verifier, evitees:0, demandees:0, comparaisons:0, differences:0, exemples:[]};
+  // (20/12) LIEN D'ESSAI des arbres (branche claude/arbres-lod-essai, jamais sur le lien du jeu) :
+  // bandeau « avant / après » + images par seconde ; ?avant = arbres d'avant, ?tablette = profil téléphone sur PC
+  const ESSAI=false;   // (20/12) true seulement pour le lien d'essai privé
+  if(ESSAI) addEventListener('DOMContentLoaded',function(){
+    const avant=/[?&]avant(=|&|$)/.test(q), tab=/[?&]tablette(=|&|$)/.test(q);
+    const b=document.createElement('div');
+    b.style.cssText='position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:30;font:600 13px sans-serif;color:#fff;background:rgba(0,0,0,.65);padding:4px 8px;border-radius:8px;display:flex;gap:8px;align-items:center';
+    const t=document.createElement('span'); t.textContent=(avant?'AVANT':'APRÈS')+' · …';
+    const lien=function(txt, av, tb){ const a=document.createElement('a'); a.textContent=txt; a.href='#';
+      a.style.cssText='color:#ffd34a;text-decoration:underline;cursor:pointer';
+      a.onclick=function(e){ e.preventDefault(); const p=[]; if(av) p.push('avant'); if(tb) p.push('tablette'); location.search=p.length?'?'+p.join('&'):''; };
+      return a; };
+    b.appendChild(t); b.appendChild(lien(avant?'Voir APRÈS':'Voir AVANT', !avant, tab));
+    if(!('ontouchstart' in window)) b.appendChild(lien(tab?'Profil PC':'Profil téléphone', avant, !tab));
+    document.body.appendChild(b);
+    let n=0, t0=performance.now(), pire=0, tp=t0;
+    (function boucle(tt){ n++; pire=Math.max(pire, tt-tp); tp=tt; if(tt-t0>=2000){ t.textContent=(avant?'AVANT':'APRÈS')+(tab?' (profil téléphone)':'')+' · '+Math.round(n*1000/(tt-t0))+' i/s · '+((tt-t0)/n).toFixed(1)+' ms · pire '+pire.toFixed(0)+' ms'; n=0; t0=tt; pire=0; } requestAnimationFrame(boucle); })(t0);
+  });
+  // (21/12, « ça recommence à figer ») LIEN DE DIAGNOSTIC : ?journal (ou JOURNAL=true). Le jeu écrit ses dernières
+  // actions dans localStorage « kz_journal » ; la page y ajoute ce que le jeu ne peut pas voir : contexte graphique
+  // perdu, erreurs JavaScript, et un battement de la page (si le battement de la page continue mais plus celui du
+  // jeu = images bloquées ; si tout s'arrête = page entière bloquée). Au rechargement, l'ancien journal est
+  // gardé dans « kz_journal_avant » et montré dans un panneau avec un bouton Copier.
+  const ESSAI_MONDE1=false;   // true seulement pour le lien d'essai privé du monde 1
+  if(ESSAI_MONDE1 && !/[?&]niveau=/.test(location.search)){ const q0=location.search; history.replaceState(null,'',location.pathname+(q0?q0+'&':'?')+'niveau=prologue'); }
+  const JOURNAL=false;   // true seulement pour le lien de diagnostic privé (et le lien d'essai du monde 1)
+  if((JOURNAL||ESSAI_MONDE1) && !/[?&]journal(=|&|$)/.test(location.search)){ const q0=location.search; history.replaceState(null,'',location.pathname+(q0?q0+'&':'?')+'journal'); }
+  if(JOURNAL || ESSAI_MONDE1 || /[?&]journal(=|&|$)/.test(q)){
+    let avant=null; try{ avant=localStorage.getItem('kz_journal'); if(avant){ localStorage.setItem('kz_journal_avant', avant+'\n'+(localStorage.getItem('kz_page')||'')); } localStorage.removeItem('kz_journal'); localStorage.removeItem('kz_page'); }catch(_){}
+    const page=function(txt){ try{ const l=(localStorage.getItem('kz_page')||'').split('\n').filter(Boolean); l.push(new Date().toLocaleTimeString()+' PAGE '+txt); while(l.length>30) l.shift(); localStorage.setItem('kz_page', l.join('\n')); }catch(_){} };
+    page('ouverte · '+navigator.userAgent.slice(0,120));
+    addEventListener('error', function(e){ page('ERREUR '+(e.message||e)); });
+    addEventListener('unhandledrejection', function(e){ page('ERREUR promesse '+(e.reason&&e.reason.message||e.reason)); });
+    document.addEventListener('webglcontextlost', function(){ page('CONTEXTE GRAPHIQUE PERDU (la carte graphique a lâché)'); }, true);
+    let img=0; (function b(){ img++; requestAnimationFrame(b); })();
+    let dernier=0, gpuNote=false; setInterval(function(){ if(!gpuNote && window.kzGPU!==undefined){ gpuNote=true; page('carte graphique : '+window.kzGPU); } const j=localStorage.getItem('kz_journal')||''; const n=j.length; page('vivante · '+img+' images · journal '+(n===dernier?'IMMOBILE':'bouge')); dernier=n; img=0; }, 2000);
+    addEventListener('DOMContentLoaded', function(){
+      const ancien=localStorage.getItem('kz_journal_avant');
+      const bt=document.createElement('button'); bt.textContent='Journal';
+      bt.style.cssText='position:fixed;bottom:8px;left:8px;z-index:40;font:600 13px sans-serif;padding:6px 10px;border-radius:8px;border:0;background:#ffd34a;color:#222;cursor:pointer';
+      const montrer=function(){
+        const f=document.createElement('div'); f.style.cssText='position:fixed;inset:8% 10%;z-index:50;background:#1d1530;color:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;font:14px sans-serif';
+        const h=document.createElement('div'); h.textContent='Journal de diagnostic (partie en cours + partie d’avant le rechargement) : clique Copier et colle-le à Claude';
+        const ta=document.createElement('textarea'); ta.value='=== PARTIE EN COURS ===\n'+(localStorage.getItem('kz_journal')||'(vide)')+'\n'+(localStorage.getItem('kz_page')||'')+'\n\n=== PARTIE D’AVANT (avant le dernier rechargement) ===\n'+(ancien||'(vide)'); ta.readOnly=true; ta.style.cssText='flex:1;font:12px monospace;background:#0e0a18;color:#cfe;border-radius:8px';
+        const l=document.createElement('div'); l.style.cssText='display:flex;gap:8px';
+        const c=document.createElement('button'); c.textContent='Copier'; c.onclick=function(){ ta.select(); try{ navigator.clipboard.writeText(ta.value); }catch(_){ document.execCommand('copy'); } c.textContent='Copié ✓'; };
+        const x=document.createElement('button'); x.textContent='Fermer'; x.onclick=function(){ f.remove(); };
+        l.appendChild(c); l.appendChild(x); f.appendChild(h); f.appendChild(ta); f.appendChild(l); document.body.appendChild(f); };
+      bt.onclick=montrer; document.body.appendChild(bt);
+    });
+  }
+  // (21/12) LIEN D'ESSAI PRIVÉ DU MONDE 1 NEUF (prologue + niveau 1) : bouton « FPS » (compteur activable,
+  // choix gardé), raccourcis Prologue / Niveau 1, profil téléphone sur PC. Le jeu donne window.kzJeu
+  // (img/s, mémoire, vidéo, dessins, palier d'allègement) chaque seconde quand le journal est actif.
+  if(ESSAI_MONDE1) addEventListener('DOMContentLoaded',function(){
+    const q2=location.search, tab=/[?&]tablette(=|&|$)/.test(q2);
+    const aller=function(niv, tb){ const p=['journal','niveau='+niv]; if(tb) p.push('tablette'); location.search='?'+p.join('&'); };
+    const niv=(q2.match(/[?&]niveau=([^&]*)/)||[])[1]||'prologue';
+    const bt=document.createElement('button'); bt.textContent='FPS';
+    bt.style.cssText='position:fixed;bottom:8px;left:84px;z-index:40;font:600 13px sans-serif;padding:6px 10px;border-radius:8px;border:0;background:#8fe3c7;color:#222;cursor:pointer';
+    const b=document.createElement('div');
+    b.style.cssText='position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:30;font:600 12px sans-serif;color:#fff;background:rgba(0,0,0,.65);padding:4px 8px;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:94vw;pointer-events:auto';
+    const t=document.createElement('span'); t.textContent='mesure…';
+    const lien=function(txt, f){ const a=document.createElement('a'); a.textContent=txt; a.href='#'; a.style.cssText='color:#ffd34a;text-decoration:underline;cursor:pointer'; a.onclick=function(e){ e.preventDefault(); f(); }; return a; };
+    b.appendChild(t);
+    b.appendChild(lien('Prologue', function(){ aller('prologue', tab); }));
+    b.appendChild(lien('Niveau 1', function(){ aller('village', tab); }));
+    if(!('ontouchstart' in window)) b.appendChild(lien(tab?'Profil PC':'Profil téléphone', function(){ aller(niv, !tab); }));
+    let on=localStorage.getItem('kz_fps')!=='0';
+    const maj=function(){ b.style.display=on?'flex':'none'; bt.textContent=on?'FPS ✓':'FPS'; };
+    bt.onclick=function(){ on=!on; localStorage.setItem('kz_fps', on?'1':'0'); maj(); };
+    maj(); document.body.appendChild(b); document.body.appendChild(bt);
+    let n=0, t0=performance.now(), pire=0, tp=t0, lents=0;
+    (function boucle(tt){ n++; const d=tt-tp; pire=Math.max(pire,d); if(d>100) lents++; tp=tt;
+      if(tt-t0>=2000){ const j=window.kzJeu||{};
+        let txt=Math.round(n*1000/(tt-t0))+' i/s · '+((tt-t0)/n).toFixed(1)+' ms · pire '+pire.toFixed(0)+' ms';
+        if(lents) txt+=' · '+lents+' ralenti'+(lents>1?'s':'');
+        if(j.mem!==undefined) txt+=' · mémoire '+Math.round(j.mem)+' Mo · vidéo '+Math.round(j.video)+' Mo · '+j.dessins+' dessins';
+        if(j.palier) txt+=' · allègement '+j.palier;
+        if(j.cristaux!==undefined) txt+=' · cristaux '+j.cristaux+'/3';
+        t.textContent=(tab?'[téléphone] ':'')+txt; n=0; t0=tt; pire=0; lents=0; }
+      requestAnimationFrame(boucle); })(t0);
+  });
   // ?mesure : petit compteur en haut à droite (temps moyen par image sur les 2 dernières secondes)
   if(/[?&]mesure(=|&|$)/.test(q)) addEventListener('DOMContentLoaded',function(){
     const d=document.createElement('div');
@@ -248,94 +332,93 @@ body {
   b.style.transition='opacity .4s'; document.addEventListener('mousemove',montrer); document.addEventListener('touchstart',montrer); montrer();
 })();
 </script>
-		<div id="kz-charge" style="position:fixed;left:50%;bottom:14%;transform:translateX(-50%);width:min(440px,80vw);text-align:center;font:600 17px system-ui,sans-serif;color:#ffd34a;z-index:9;text-shadow:0 2px 4px #000">
-			<div id="kz-charge-txt">Chargement de Kyzoria (v16.12)…</div>
-			<div style="margin-top:10px;height:14px;border:2px solid rgba(255,211,74,.8);border-radius:9px;background:rgba(27,18,64,.8);overflow:hidden"><div id="kz-charge-barre" style="height:100%;width:0;background:linear-gradient(90deg,#ffb020,#ffe27a);transition:width .25s"></div></div>
-			<div id="kz-charge-info" style="margin-top:8px;font:500 13px system-ui,sans-serif;color:#e8dcff"></div>
+		<!-- (21/12) écran de chargement d'après la maquette validée par yahya : UNE image fixe (outils/web/chargement.webp,
+		     Nox et les 3 esprits = vrais modèles du jeu photographiés par outils/affiche/), seuls la barre, le pourcentage
+		     et 5 petites lueurs bougent (animations CSS d'opacité/déplacement, rien à recalculer). -->
+		<style>
+#kz-fond{position:fixed;inset:0;z-index:8;overflow:hidden;background:#0b0d33;transition:opacity .5s}
+/* la scène garde les proportions de l'image (16/9) et couvre l'écran : les lueurs restent sur les mêmes points de l'image */
+#kz-scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,177.78vh);aspect-ratio:16/9;background:url(chargement.webp) center/100% 100% no-repeat}
+/* téléphone tenu debout : image entière au milieu, ciel et eau prolongés au-dessus et en dessous */
+/* écran plus large que l'image (téléphone couché) : image entière en hauteur, côtés = même image floutée */
+@media (min-aspect-ratio:16/9){#kz-scene{width:calc(177.78vh*1.03);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}#kz-fond::before{content:'';position:absolute;inset:-40px;background:url(chargement.webp) center/cover;filter:blur(24px) brightness(.75)}}
+/* écran peu haut : barre plus basse et sans la ligne des Mo, pour ne pas couvrir les pieds de Nox */
+@media (max-height:520px){#kz-charge{bottom:2%;font-size:15px;width:min(520px,56vw)}#kz-charge-cadre{margin-top:5px}#kz-charge-info{display:none}}
+@media (max-aspect-ratio:4/3){#kz-fond{background:linear-gradient(#070a26 0%,#1a1458 45%,#141a5c 55%,#080c30 100%)}#kz-scene{width:100vw}}
+#kz-fond i{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff6dc;box-shadow:0 0 8px 3px rgba(255,236,170,.75);opacity:0;animation:kzLueur 3.2s ease-in-out infinite}
+@keyframes kzLueur{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.95;transform:scale(1)}}
+#kz-charge{position:fixed;left:50%;bottom:6.5%;transform:translateX(-50%);width:min(620px,66vw);text-align:center;z-index:9;color:#fbe7b0;font:600 clamp(17px,2.6vmin,26px) Georgia,'Cormorant Garamond','Times New Roman',serif;letter-spacing:.04em;text-shadow:0 0 10px rgba(0,0,0,.9),0 2px 3px #000}
+#kz-charge-pct{display:inline-block;min-width:3.2em;text-align:left;margin-left:.35em;color:#ffe9a8}
+#kz-charge-cadre{position:relative;margin-top:clamp(8px,1.4vmin,14px);height:clamp(10px,1.6vmin,15px);border-radius:99px;padding:2px;background:linear-gradient(#f9df8f,#b98322 55%,#f4cf6e);box-shadow:0 0 12px rgba(255,200,90,.45),0 2px 6px rgba(0,0,0,.7)}
+#kz-charge-fond{position:relative;height:100%;border-radius:99px;background:#140c33;overflow:hidden}
+#kz-charge-barre{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#b8741c,#ffcf5a 60%,#fff2c0);transition:width .25s;position:relative;overflow:hidden}
+#kz-charge-barre::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:kzReflet 1.8s linear infinite}
+@keyframes kzReflet{to{left:110%}}
+#kz-charge-gemme{position:absolute;top:50%;left:0;width:clamp(16px,2.4vmin,22px);height:clamp(16px,2.4vmin,22px);transform:translate(-50%,-50%) rotate(45deg);background:linear-gradient(135deg,#f3d9ff,#a65cff 55%,#5b22b8);border:2px solid #ffe08a;box-shadow:0 0 12px 3px rgba(190,130,255,.85);transition:left .25s;animation:kzGemme 1.6s ease-in-out infinite}
+@keyframes kzGemme{50%{box-shadow:0 0 18px 6px rgba(210,160,255,.95)}}
+#kz-charge-info{margin-top:clamp(6px,1.1vmin,10px);font:500 clamp(12px,1.7vmin,15px) system-ui,sans-serif;letter-spacing:0;color:#d9cdfa}
+@media (prefers-reduced-motion:reduce){#kz-fond i,#kz-charge-barre::after,#kz-charge-gemme{animation:none}}
+		</style>
+		<div id="kz-fond" aria-hidden="true"><div id="kz-scene">
+			</div></div>
+		<div id="kz-charge">
+			<div><span id="kz-charge-txt">Chargement…</span><span id="kz-charge-pct"></span></div>
+			<div id="kz-charge-cadre"><div id="kz-charge-fond"><div id="kz-charge-barre"></div></div><div id="kz-charge-gemme"></div></div>
+			<div id="kz-charge-info"></div>
 		</div>
 <script>
 (function(){
-  const PARTS={'index.wasm':{p:['p/w0.wasm?h=1b7474c029'],type:'application/wasm',taille:10084297},
-               'index.pck':{p:['p/k00.wasm?h=90e9e4802b', 'p/k01.wasm?h=0a47f97e45', 'p/k02.wasm?h=8ca021548e', 'p/k03.wasm?h=0a2326e379', 'p/k04.wasm?h=306d9f89d2', 'p/k05-136da43abd.wasm?h=136da43abd'],type:'application/octet-stream',taille:73944277}};
+  const PARTS={'index.wasm':{p:['p/w0.wasm?h=40cf8c48cb'],type:'application/wasm',taille:10084297},
+               'index.pck':{p:['p/k00.wasm?h=8879a3e225', 'p/k01.wasm?h=f6676645f1', 'p/k02.wasm?h=c8f984bcc7', 'p/k03.wasm?h=483560f1c9', 'p/k04.wasm?h=47bdf3e212', 'p/k05.wasm?h=c068c58f39', 'p/k06.wasm?h=ec7d853479', 'p/k07.wasm?h=ce272d83ce', 'p/k08.wasm?h=76fb8d750f', 'p/k09.wasm?h=ad9802871f', 'p/k10.wasm?h=6bed065f5d', 'p/k11.wasm?h=a44d2a4f82', 'p/k12.wasm?h=644d7c2f9a'],type:'application/octet-stream',taille:168485782}};
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
+  const pct=document.getElementById('kz-charge-pct'), gemme=document.getElementById('kz-charge-gemme'), fond=document.getElementById('kz-fond');
+  // la barre et la petite gemme violette avancent ensemble ; le pourcentage suit la barre
+  function largeur(v){ barre.style.width=v.toFixed(1)+'%'; gemme.style.left=Math.max(2,Math.min(98,v)).toFixed(1)+'%'; pct.textContent=Math.floor(v)+' %'; }
   // écran de chargement : on voit la barre avancer, puis « Préparation du jeu » pendant le démarrage
   let depuisAppareil=0, reseau=0, prepare=false;
   const mo=n=>Math.round(n/1e6);
   function maj(){
     if(prepare) return;
     const p=Math.min(1,recu/total);
-    barre.style.width=(p*85).toFixed(1)+'%';
-    if(reseau===0&&depuisAppareil>0){ txt.textContent='Ouverture de Kyzoria… '+Math.floor(p*100)+' %'; info.textContent='Le jeu est déjà gardé dans ton appareil.'; }
-    else { txt.textContent='Téléchargement de Kyzoria… '+Math.floor(p*100)+' %'; info.textContent=mo(recu)+' / '+mo(total)+' Mo · la prochaine fois, ce sera bien plus rapide'; }
+    largeur(p*85);
+    if(reseau===0&&depuisAppareil>0){ txt.textContent='Ouverture…'; info.textContent='Le jeu est déjà gardé dans ton appareil.'; }
+    else { txt.textContent='Chargement…'; info.textContent=mo(recu)+' / '+mo(total)+' Mo · la prochaine fois, ce sera bien plus rapide'; }
   }
   maj();
-  let pas=0, _tBloc=null;
-  function _reparerCache(){
-    try{ sessionStorage.removeItem('kzRecharge'); }catch(_){}
-    (async()=>{
-      try{ if(window.caches) for(const n of await window.caches.keys()) if(n.startsWith('kyzoria-')) await window.caches.delete(n); }catch(_){}
-      location.reload();
-    })();
-  }
-  window.kzReparerCache=_reparerCache;
-  function _armerSecours(){
-    clearTimeout(_tBloc);
-    _tBloc=setTimeout(function(){
-      if(!label||!label.isConnected||document.getElementById('kz-secours')) return;
-      const b=document.createElement('button'); b.id='kz-secours'; b.type='button';
-      b.textContent='Bloqué ? Réparer et relancer';
-      b.style.cssText='margin-top:14px;padding:9px 18px;border-radius:10px;border:2px solid #ffd34a;background:#3a74e0;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer';
-      b.onclick=_reparerCache;
-      label.appendChild(b);
-    }, 22000);
-  }
-  _armerSecours();
+  let pas=0;
   function preparer(){
     prepare=true; txt.textContent='Préparation du jeu…'; info.textContent='Encore quelques secondes';
-    _armerSecours();
-    (function avance(){ if(!label.isConnected) return; pas++; barre.style.width=(85+14*(1-Math.exp(-pas/12))).toFixed(1)+'%'; setTimeout(avance,250); })();
+    (function avance(){ if(!label.isConnected) return; pas++; largeur(85+14*(1-Math.exp(-pas/12))); setTimeout(avance,250); })();
   }
-  window.kzPret=function(){ clearTimeout(_tBloc); try{ sessionStorage.removeItem('kzRecharge'); }catch(_){} barre.style.width='100%'; label.remove(); };
+  // (22/12, yahya « garder l'affiche du début jusqu'à l'affichage du jeu ») : l'affiche reste pendant que le jeu
+  // prépare le niveau (le jeu donne ses étapes par kzEtape) et revient à chaque changement de niveau ; kzPret la cache.
+  let cache=false, tCache=0, dernier=performance.now();
+  window.kzEtape=function(t){
+    window.kzEtapeVue=true; dernier=performance.now(); console.log('KZ_ETAPE '+Math.round(dernier)+' '+t);
+    if(cache){ clearTimeout(tCache); cache=false; fond.style.display=''; label.style.display=''; void fond.offsetWidth; fond.style.opacity='1'; prepare=false; preparer(); }
+    if(!prepare) preparer();
+    const m=/(\d+) %/.exec(t); const nom=t.replace(/\s*\d+ %\s*$/,'');
+    txt.textContent=nom; info.textContent='Encore quelques secondes';
+    if(m){ const v=85+14*(+m[1])/100; if(v>parseFloat(barre.style.width||'0')) largeur(v); }
+  };
+  window.kzPret=function(){ console.log('KZ_PRET '+Math.round(performance.now())); if(cache) return; cache=true; largeur(100); fond.style.opacity='0'; label.style.display='none'; tCache=setTimeout(function(){ fond.style.display='none'; },550); };
   const cnv=document.getElementById('canvas');
   if(cnv) cnv.addEventListener('webglcontextlost',function(ev){
     ev.preventDefault();
     if(document.getElementById('kz-gl-perdu')) return;
     const d=document.createElement('div'); d.id='kz-gl-perdu';
     d.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(26,16,51,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 18px system-ui,sans-serif;color:#ffd34a;text-align:center;padding:24px';
-    d.innerHTML='<div>La carte graphique du navigateur a interrompu le jeu.</div><div style="font:400 14px system-ui,sans-serif;color:#e8dcff;max-width:460px">Clique sur Recharger ci-dessous. Si le blocage revient juste après, ferme complètement Chrome (toutes les fenêtres) puis rouvre-le pour réinitialiser la carte graphique.</div><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button type="button" onclick="location.reload()" style="padding:10px 22px;border-radius:10px;border:2px solid #ffd34a;background:#3a74e0;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer">Recharger Kyzoria</button><button type="button" onclick="window.kzReparerCache&&window.kzReparerCache()" style="padding:10px 18px;border-radius:10px;border:1px solid #ffd34a;background:rgba(255,255,255,.12);color:#ffd34a;font:600 15px system-ui,sans-serif;cursor:pointer">Vider le cache et relancer</button></div>';
+    d.innerHTML='<div>La carte graphique du navigateur a interrompu le jeu.</div><div style="font:400 14px system-ui,sans-serif;color:#e8dcff;max-width:440px">Clique sur Recharger (ou ferme quelques onglets si le PC manque de mémoire).</div><button type="button" onclick="location.reload()" style="padding:10px 22px;border-radius:10px;border:2px solid #ffd34a;background:#3a74e0;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer">Recharger Kyzoria</button>';
     document.body.appendChild(d);
   });
-  function _afficherCrash(msg){
-    if(document.getElementById('kz-gl-perdu')) return;
-    const d=document.createElement('div'); d.id='kz-gl-perdu';
-    d.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(26,16,51,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 18px system-ui,sans-serif;color:#ffd34a;text-align:center;padding:24px';
-    const sub=document.createElement('div'); sub.style.cssText='font:400 13px monospace;color:#e8dcff;max-width:520px;word-break:break-word'; sub.textContent=String(msg||'Erreur inattendue');
-    d.innerHTML='<div>Le jeu s’est arrêté à cause d’une erreur du navigateur.</div>';
-    d.appendChild(sub);
-    const bar=document.createElement('div'); bar.style.cssText='display:flex;gap:12px;flex-wrap:wrap;justify-content:center';
-    bar.innerHTML='<button type="button" onclick="location.reload()" style="padding:10px 22px;border-radius:10px;border:2px solid #ffd34a;background:#3a74e0;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer">Recharger Kyzoria</button><button type="button" onclick="window.kzReparerCache&&window.kzReparerCache()" style="padding:10px 18px;border-radius:10px;border:1px solid #ffd34a;background:rgba(255,255,255,.12);color:#ffd34a;font:600 15px system-ui,sans-serif;cursor:pointer">Vider le cache et relancer</button>';
-    d.appendChild(bar);
-    document.body.appendChild(d);
-  }
-  window.addEventListener('error',function(ev){
-    const m=(ev&&ev.message)||'';
-    if(/RuntimeError|Out of memory|memory access|unreachable|divide|remainder/i.test(m)) _afficherCrash(m);
-  });
-  window.addEventListener('unhandledrejection',function(ev){
-    const m=String((ev&&ev.reason&&ev.reason.message)||(ev&&ev.reason)||'');
-    if(/RuntimeError|Out of memory|memory access|unreachable|divide|remainder/i.test(m)) _afficherCrash(m);
-  });
-  // le jeu est gardé dans le navigateur par empreinte de morceau (?h=…) :
-  // après une mise à jour, w0.wasm (10 Mo) et tout morceau inchangé restent en cache sans retéléchargement
-  const VERSION='kyzoria-chunks-v2';
-  const urlsValides=new Set([...PARTS['index.wasm'].p, ...PARTS['index.pck'].p].map(u=>new URL(u, location.href).href));
+  // le jeu est gardé dans le navigateur après le premier chargement (une boîte par version) :
+  // les fois suivantes, il démarre sans tout retélécharger
+  const VERSION='kyzoria-e01ec981f1fe';
   const boite=(async()=>{ try{
       const c=window.caches; if(!c) return null;
       for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==VERSION) c.delete(n);
-      const b=await c.open(VERSION);
-      b.keys().then(ks=>{ for(const req of ks) if(!urlsValides.has(req.url)) b.delete(req); }).catch(()=>{});
-      return b;
+      return await c.open(VERSION);
     }catch(e){ return null; } })();
   async function lire(url){
     const b=await boite;
@@ -348,12 +431,10 @@ body {
     return bl;
   }
   const caches={}, donnes={};
-  const estMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
-  const maxParallele=estMobile?3:6;
   function assembler(nom){
     if(!caches[nom]) caches[nom]=(async()=>{
       const o=PARTS[nom];
-      // Téléchargement parallèle (6 vagues sur PC, 3 sur mobile/tablette)
+      // Téléchargement par vagues de 3 morceaux (évite de saturer les mobiles/tablettes)
       // puis décompression en flux en libérant chaque morceau aussitôt (pic RAM réduit)
       const blobs=new Array(o.p.length);
       let idx=0;
@@ -363,7 +444,7 @@ body {
           blobs[i]=await lire(o.p[i]);
         }
       }
-      await Promise.all(Array.from({length:Math.min(maxParallele,o.p.length)}, worker));
+      await Promise.all(Array.from({length:Math.min(3,o.p.length)}, worker));
       let buf;
       try{
         let k=0;
@@ -407,7 +488,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":78158369,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":175981628,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -447,6 +528,7 @@ const engine = new Engine(GODOT_CONFIG);
 
 	function displayFailureNotice(err) {
 		console.error(err);
+		for (const id of ['kz-charge', 'kz-fond']) { const l = document.getElementById(id); if (l) l.remove(); }   // le message d'erreur reste lisible
 		if (err instanceof Error) {
 			setStatusNotice(err.message);
 		} else if (typeof err === 'string') {
@@ -506,9 +588,11 @@ const engine = new Engine(GODOT_CONFIG);
 				}
 			},
 		}).then(() => {
-			if (window.kzPret) window.kzPret();
+			// le jeu cache l'affiche lui-même quand le niveau est prêt (kzPret) ; filet : s'il ne dit rien en 15 s
+			window.kzDemarre = performance.now();
+			(function filet(){ if (window.kzEtapeVue) return; if (performance.now() - window.kzDemarre > 15000) { if (window.kzPret) window.kzPret(); return; } setTimeout(filet, 500); })();
 			setStatusMode('hidden');
-		}, (e) => { const l = document.getElementById('kz-charge'); if (l) l.remove(); displayFailureNotice(e); });
+		}, (e) => { for (const id of ['kz-charge', 'kz-fond']) { const l = document.getElementById(id); if (l) l.remove(); } displayFailureNotice(e); });
 	}
 }());
 		</script>
