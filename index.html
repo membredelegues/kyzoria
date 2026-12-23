@@ -368,8 +368,12 @@ body {
 		</div>
 <script>
 (function(){
-  const PARTS={'index.wasm':{p:['p/w0.wasm?h=82698db423'],type:'application/wasm',taille:10084297},
-               'index.pck':{p:['p/k00.wasm?h=b838b53850', 'p/k01.wasm?h=d0e2973b8d', 'p/k02.wasm?h=2ebee5bad8', 'p/k03.wasm?h=f20310cf7f', 'p/k04.wasm?h=3e294ee10f', 'p/k05.wasm?h=461c027254', 'p/k06.wasm?h=ee218fdccb', 'p/k07.wasm?h=ffdebbd064', 'p/k08.wasm?h=0ad21a394c', 'p/k09.wasm?h=e58f2c71df'],type:'application/octet-stream',taille:134260005}};
+  // (23/12, yahya « ça prend trop de temps à charger ») le jeu arrive en morceaux qui ne changent pas d'une
+  // version à l'autre (outils/morceaux_pck.py) : [nom, taille compressée, taille réelle]. Après une mise à jour,
+  // le navigateur ne retélécharge que les morceaux nouveaux ; tous les autres sont déjà gardés dans l'appareil.
+  const PARTS={'index.wasm':{p:[["p/c-f59bb48372f99f45.wasm", 2338919, 8000000], ["p/c-ade556cd28bdcda0.wasm", 1936072, 8000000], ["p/c-e015e6e4807f8457.wasm", 1669325, 8000000], ["p/c-6f02225b846ff9f6.wasm", 1612558, 8000000], ["p/c-e30241829918f7ee.wasm", 2500312, 7514754]],type:'application/wasm'},
+               'index.pck':{p:[["p/c-a0faa1d1e06d24d1.wasm", 45, 112], ["p/c-21cdbb060accdec8.wasm", 1871849, 2339344], ["p/c-35796441e979d250.wasm", 1947680, 2116512], ["p/c-43fcbd95a300c167.wasm", 2105481, 2218576], ["p/c-17d643627e0390b2.wasm", 1959262, 2132304], ["p/c-1f9e49c254cce4a2.wasm", 2039381, 2193664], ["p/c-9a0bc87a56bfafff.wasm", 2163725, 2455744], ["p/c-faeb7ca311ec375a.wasm", 2060329, 2160320], ["p/c-85c8504e4b398297.wasm", 3658099, 3815584], ["p/c-ee0f6ae8299e0e68.wasm", 2611900, 2789584], ["p/c-2cc29b907c6031e2.wasm", 1922725, 2041136], ["p/c-07073cc16ca600bd.wasm", 2670219, 2846080], ["p/c-90d68e6597a74db5.wasm", 1883224, 2018464], ["p/c-26f2e9e57a910546.wasm", 2150746, 2320592], ["p/c-726fbe5e3f549099.wasm", 2366308, 2551168], ["p/c-bc84fe749e461a18.wasm", 1920715, 2054496], ["p/c-062957edeeb3e876.wasm", 3140849, 3362608], ["p/c-f0c7b8377a3d0519.wasm", 1948227, 2026848], ["p/c-cce9795508d90605.wasm", 2198600, 2244224], ["p/c-e69d14e626de0839.wasm", 2148985, 2206432], ["p/c-628d642532227a7b.wasm", 2385702, 2495856], ["p/c-284e20ee831dec1a.wasm", 1885263, 2030784], ["p/c-e8ac4739a96c353a.wasm", 4602635, 4776224], ["p/c-615ca4dbae54edfb.wasm", 2938849, 3080832], ["p/c-e263d1ab9cae48d1.wasm", 1849081, 2382352], ["p/c-cb4c2b687327109c.wasm", 2181477, 3069744], ["p/c-2a34294f98ad0e56.wasm", 1464169, 2112416], ["p/c-914fe873aaa0c354.wasm", 1936224, 2014256], ["p/c-346af9692de01e8d.wasm", 1678969, 2017984], ["p/c-202285b49943c34e.wasm", 2501116, 2766720], ["p/c-41d38b347403f5ef.wasm", 3174895, 3316320], ["p/c-a9f9ee4ef53bd892.wasm", 1948679, 2048976], ["p/c-d6aef84dd9cdadda.wasm", 1955940, 2024496], ["p/c-ab5202cf8202a6cb.wasm", 2464559, 2508992], ["p/c-3d3314188e68089f.wasm", 2369355, 2384176], ["p/c-95e2079b56897deb.wasm", 2135326, 2159648], ["p/c-6aca25f2238c6b8c.wasm", 2368535, 2382304], ["p/c-3d3b388a7118991d.wasm", 1967322, 2001376], ["p/c-55b74b1faa110140.wasm", 2526299, 2534672], ["p/c-8675027f9fd1b5aa.wasm", 1991247, 2003936], ["p/c-538fe2e5a8e6cdfd.wasm", 2182899, 2184464], ["p/c-d922cce432750717.wasm", 2357655, 2357136], ["p/c-1e319f6a1e612c1e.wasm", 2098434, 2097776], ["p/c-4ea1e642c2eb74dc.wasm", 2815090, 2814384], ["p/c-0802ac12593ce0bf.wasm", 1568916, 1637808], ["p/c-ddcb55ace5a6561e.wasm", 133987, 297544]],type:'application/octet-stream'}};
+  for(const o of Object.values(PARTS)){ o.taille=o.p.reduce((s,m)=>s+m[1],0); o.brut=o.p.reduce((s,m)=>s+m[2],0); }
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
   const pct=document.getElementById('kz-charge-pct'), gemme=document.getElementById('kz-charge-gemme'), fond=document.getElementById('kz-fond');
@@ -412,14 +416,17 @@ body {
     d.innerHTML='<div>La carte graphique du navigateur a interrompu le jeu.</div><div style="font:400 14px system-ui,sans-serif;color:#e8dcff;max-width:440px">Clique sur Recharger (ou ferme quelques onglets si le PC manque de mémoire).</div><button type="button" onclick="location.reload()" style="padding:10px 22px;border-radius:10px;border:2px solid #ffd34a;background:#3a74e0;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer">Recharger Kyzoria</button>';
     document.body.appendChild(d);
   });
-  // le jeu est gardé dans le navigateur après le premier chargement (une boîte par version) :
-  // les fois suivantes, il démarre sans tout retélécharger
-  const VERSION='kyzoria-685fa3be76a5';
+  // le jeu est gardé dans le navigateur (une seule boîte, un morceau par nom) : les fois suivantes, et même
+  // après une mise à jour, il démarre sans retélécharger ce qu'il a déjà
+  const BOITE='kyzoria-morceaux';
+  const utiles=new Set(Object.values(PARTS).flatMap(o=>o.p.map(m=>new URL(m[0],location.href).href)));
   const boite=(async()=>{ try{
       const c=window.caches; if(!c) return null;
-      for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==VERSION) c.delete(n);
-      return await c.open(VERSION);
+      for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==BOITE) c.delete(n);   // anciennes boîtes (une par version)
+      return await c.open(BOITE);
     }catch(e){ return null; } })();
+  // une fois le jeu lancé : on jette les morceaux des anciennes versions qui ne servent plus
+  async function menage(){ try{ const b=await boite; if(!b) return; for(const r of await b.keys()) if(!utiles.has(r.url)) b.delete(r); }catch(e){} }
   async function lire(url){
     const b=await boite;
     if(b){ try{ const g=await b.match(url); if(g){ const bl=await g.blob(); recu+=bl.size; depuisAppareil+=bl.size; maj(); return bl; } }catch(e){} }
@@ -430,43 +437,37 @@ body {
     if(b){ try{ b.put(url,new Response(bl)).catch(()=>{}); }catch(e){} }
     return bl;
   }
+  async function ouvrir(bl,dest,pos,attendu){
+    const flux=bl.stream().pipeThrough(new DecompressionStream('gzip')); const rd=flux.getReader(); let n=0;
+    for(;;){ const {done,value}=await rd.read(); if(done) break; if(n+value.length>attendu) throw new Error('morceau trop long'); dest.set(value,pos+n); n+=value.length; }
+    if(n!==attendu) throw new Error('morceau incomplet');
+  }
   const caches={}, donnes={};
   function assembler(nom){
     if(!caches[nom]) caches[nom]=(async()=>{
       const o=PARTS[nom];
-      // Téléchargement par vagues de 3 morceaux (évite de saturer les mobiles/tablettes)
-      // puis décompression en flux en libérant chaque morceau aussitôt (pic RAM réduit)
-      const blobs=new Array(o.p.length);
+      // un seul grand tableau à la bonne taille : chaque morceau y est décompressé à sa place, puis lâché
+      const buf=new Uint8Array(o.brut);
+      const debuts=[]; let pos=0; for(const m of o.p){ debuts.push(pos); pos+=m[2]; }
       let idx=0;
       async function worker(){
         while(idx<o.p.length){
-          const i=idx++;
-          blobs[i]=await lire(o.p[i]);
+          const i=idx++; const m=o.p[i];
+          let bl=await lire(m[0]);
+          try{ await ouvrir(bl,buf,debuts[i],m[2]); }
+          catch(e){
+            // (6/12) morceau abîmé : on le jette et on le retélécharge une fois
+            try{ const b=await boite; if(b) await b.delete(new URL(m[0],location.href).href); }catch(_){}
+            const r=await fetch(m[0],{cache:'reload'}); if(!r.ok) throw new Error(m[0]+' '+r.status);
+            bl=await r.blob(); await ouvrir(bl,buf,debuts[i],m[2]);
+            try{ const b=await boite; if(b) b.put(m[0],new Response(bl)).catch(()=>{}); }catch(_){}
+          }
+          bl=null;
         }
       }
-      await Promise.all(Array.from({length:Math.min(3,o.p.length)}, worker));
-      let buf;
-      try{
-        let k=0;
-        const src=new ReadableStream({
-          async pull(ctrl){
-            if(k>=blobs.length){ ctrl.close(); return; }
-            const bl=blobs[k]; blobs[k]=null; k++;
-            await new Promise(r=>setTimeout(r,0));
-            const rd=bl.stream().getReader();
-            for(;;){ const {done,value}=await rd.read(); if(done) break; ctrl.enqueue(value); }
-          }
-        });
-        const flux=src.pipeThrough(new DecompressionStream('gzip'));
-        buf=await new Response(flux).arrayBuffer();
-      }catch(e){
-        // (6/12) morceau abîmé ou mélangé avec une ancienne version : on vide la boîte et on recharge une fois
-        try{ await window.caches.delete(VERSION); }catch(_){}
-        let deja=false; try{ deja=sessionStorage.getItem('kzRecharge')==='1'; sessionStorage.setItem('kzRecharge','1'); }catch(_){}
-        if(!deja){ location.reload(); }
-        throw e;
-      }
-      return {buf,type:o.type};
+      // téléchargement par vagues de 4 morceaux (évite de saturer les mobiles/tablettes)
+      await Promise.all(Array.from({length:Math.min(4,o.p.length)}, worker));
+      return {buf:buf.buffer,type:o.type};
     })();
     return caches[nom];
   }
@@ -479,7 +480,7 @@ body {
       // (20/11, « vérifie la RAM ») le moteur recopie le fichier chez lui : on lâche notre copie
       // (sinon 140 Mo restaient en mémoire pendant toute la partie)
       donnes[nom]=true; delete caches[nom];
-      if(donnes['index.wasm']&&donnes['index.pck']) preparer();
+      if(donnes['index.wasm']&&donnes['index.pck']){ preparer(); setTimeout(menage,20000); }
       return new Response(buf,{status:200,headers:{'Content-Type':type,'Content-Length':String(buf.byteLength)}});
     });
   };
@@ -488,7 +489,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":141695932,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":107394968,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
