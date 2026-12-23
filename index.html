@@ -340,8 +340,8 @@ body {
 /* la scène garde les proportions de l'image (16/9) et couvre l'écran : les lueurs restent sur les mêmes points de l'image */
 #kz-scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,177.78vh);aspect-ratio:16/9;background:url(chargement.webp) center/100% 100% no-repeat}
 /* téléphone tenu debout : image entière au milieu, ciel et eau prolongés au-dessus et en dessous */
-/* écran plus large que l'image (téléphone couché) : image entière en hauteur, côtés = même image floutée */
-@media (min-aspect-ratio:16/9){#kz-scene{width:calc(177.78vh*1.03);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}#kz-fond::before{content:'';position:absolute;inset:-40px;background:url(chargement.webp) center/cover;filter:blur(24px) brightness(.75)}}
+/* écran plus large que l'image (PC large, téléphone couché) : l'image remplit la largeur, collée en haut ; le bas est un peu coupé (22/12 yahya : pas de côtés flous) */
+@media (min-aspect-ratio:16/9){#kz-scene{width:100vw;top:0;transform:translateX(-50%)}}   /* (22/12 yahya : pas de côtés flous) l'image remplit la largeur, collée en haut (titre entier) */
 /* écran peu haut : barre plus basse et sans la ligne des Mo, pour ne pas couvrir les pieds de Nox */
 @media (max-height:520px){#kz-charge{bottom:2%;font-size:15px;width:min(520px,56vw)}#kz-charge-cadre{margin-top:5px}#kz-charge-info{display:none}}
 @media (max-aspect-ratio:4/3){#kz-fond{background:linear-gradient(#070a26 0%,#1a1458 45%,#141a5c 55%,#080c30 100%)}#kz-scene{width:100vw}}
@@ -368,8 +368,8 @@ body {
 		</div>
 <script>
 (function(){
-  const PARTS={'index.wasm':{p:['p/w0.wasm?h=2d47912578'],type:'application/wasm',taille:10084297},
-               'index.pck':{p:['p/k00.wasm?h=ef852240ce', 'p/k01.wasm?h=aab51de3dd', 'p/k02.wasm?h=9e36fee9ba', 'p/k03.wasm?h=bd7d667ded', 'p/k04.wasm?h=79a4ff2dc9', 'p/k05.wasm?h=bd8b2d83a5', 'p/k06.wasm?h=1995d16684', 'p/k07.wasm?h=edd4cf4a67', 'p/k08.wasm?h=966cb8455a', 'p/k09.wasm?h=558f306725'],type:'application/octet-stream',taille:133118528}};
+  const PARTS={'index.wasm':{p:['p/w0.wasm?h=8954751574'],type:'application/wasm',taille:10084297},
+               'index.pck':{p:['p/k00.wasm?h=dedc7519fd', 'p/k01.wasm?h=d0e2973b8d', 'p/k02.wasm?h=2ebee5bad8', 'p/k03.wasm?h=f20310cf7f', 'p/k04.wasm?h=3e294ee10f', 'p/k05.wasm?h=7586004566', 'p/k06.wasm?h=ce8629c5f6', 'p/k07.wasm?h=bf8294fab5', 'p/k08.wasm?h=c3af4dec49', 'p/k09.wasm?h=f1b0297579'],type:'application/octet-stream',taille:134259993}};
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
   const pct=document.getElementById('kz-charge-pct'), gemme=document.getElementById('kz-charge-gemme'), fond=document.getElementById('kz-fond');
@@ -414,7 +414,7 @@ body {
   });
   // le jeu est gardé dans le navigateur après le premier chargement (une boîte par version) :
   // les fois suivantes, il démarre sans tout retélécharger
-  const VERSION='kyzoria-494afd04c780';
+  const VERSION='kyzoria-a43b0f621b1d';
   const boite=(async()=>{ try{
       const c=window.caches; if(!c) return null;
       for(const n of await c.keys()) if(n.startsWith('kyzoria-')&&n!==VERSION) c.delete(n);
@@ -488,7 +488,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":140550348,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":141695916,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
