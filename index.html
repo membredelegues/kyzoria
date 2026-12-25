@@ -343,7 +343,34 @@ body {
     txt.textContent=t; b.title=t; b.setAttribute('aria-label',t);
     ico.setAttribute('d',a?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
   }
-  window.kzMajLangue=function(code){ if(I18N[code]){ window.kzLang=code; document.documentElement.lang=code; maj(); } };
+  window.kzMajLangue=function(code){ if(I18N[code]){ window.kzLang=code; document.documentElement.lang=code; maj(); if(window.kzArreterParole)window.kzArreterParole(); } };
+  // Synthèse vocale multilingue du narrateur (EN, ES, DE, RU, ZH) : choisit la meilleure voix du navigateur
+  const LOC={fr:'fr-FR',en:'en-US',es:'es-ES',de:'de-DE',ru:'ru-RU',zh:'zh-CN'};
+  function choisirVoix(lang){
+    try{
+      if(!('speechSynthesis' in window)) return null;
+      const vs=speechSynthesis.getVoices()||[];
+      const pref=lang.toLowerCase();
+      const cand=vs.filter(v=>String(v.lang||'').toLowerCase().startsWith(pref));
+      if(!cand.length) return null;
+      return cand.find(v=>/google|natural|neural|online|microsoft|samantha|yuri|ting/i.test(v.name))||cand[0];
+    }catch(e){ return null; }
+  }
+  if('speechSynthesis' in window){ try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=function(){ speechSynthesis.getVoices(); }; }catch(e){} }
+  window.kzArreterParole=function(){ try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} };
+  window.kzParler=function(texte,lang,vol){
+    try{
+      if(!('speechSynthesis' in window)||!texte) return;
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(String(texte));
+      const lg=(lang||window.kzLang||'en').slice(0,2).toLowerCase();
+      u.lang=LOC[lg]||'en-US';
+      const v=choisirVoix(lg); if(v) u.voice=v;
+      u.rate=(lg==='zh')?1.0:0.96;
+      u.volume=Math.max(0,Math.min(1,vol===undefined?0.85:Number(vol)));
+      speechSynthesis.speak(u);
+    }catch(e){}
+  };
   maj();
   b.addEventListener('click',function(){
     try{
@@ -398,7 +425,7 @@ body {
   // version à l'autre (outils/morceaux_pck.py) : [nom, taille compressée, taille réelle]. Après une mise à jour,
   // le navigateur ne retélécharge que les morceaux nouveaux ; tous les autres sont déjà gardés dans l'appareil.
   const PARTS={'index.wasm':{p:[["p/c-f59bb48372f99f45.wasm", 2338919, 8000000], ["p/c-ade556cd28bdcda0.wasm", 1936072, 8000000], ["p/c-e015e6e4807f8457.wasm", 1669325, 8000000], ["p/c-6f02225b846ff9f6.wasm", 1612558, 8000000], ["p/c-e30241829918f7ee.wasm", 2500312, 7514754]],type:'application/wasm'},
-               'index.pck':{p:[["p/c-694004f50cd1fdb3.wasm", 45, 112], ["p/c-149456cdef5bc19d.wasm", 1924105, 2427872], ["p/c-35796441e979d250.wasm", 1947680, 2116512], ["p/c-43fcbd95a300c167.wasm", 2105481, 2218576], ["p/c-17d643627e0390b2.wasm", 1959262, 2132304], ["p/c-1f9e49c254cce4a2.wasm", 2039381, 2193664], ["p/c-9a0bc87a56bfafff.wasm", 2163725, 2455744], ["p/c-faeb7ca311ec375a.wasm", 2060329, 2160320], ["p/c-85c8504e4b398297.wasm", 3658099, 3815584], ["p/c-ee0f6ae8299e0e68.wasm", 2611900, 2789584], ["p/c-2cc29b907c6031e2.wasm", 1922725, 2041136], ["p/c-07073cc16ca600bd.wasm", 2670219, 2846080], ["p/c-90d68e6597a74db5.wasm", 1883224, 2018464], ["p/c-26f2e9e57a910546.wasm", 2150746, 2320592], ["p/c-726fbe5e3f549099.wasm", 2366308, 2551168], ["p/c-bc84fe749e461a18.wasm", 1920715, 2054496], ["p/c-1efdd3c838e665b0.wasm", 8298470, 8497088], ["p/c-3d4031cc983d2aa9.wasm", 5754977, 5790048], ["p/c-537c23d0de9608a6.wasm", 4339808, 4447520], ["p/c-f0c7b8377a3d0519.wasm", 1948227, 2026848], ["p/c-cce9795508d90605.wasm", 2198600, 2244224], ["p/c-e69d14e626de0839.wasm", 2148985, 2206432], ["p/c-628d642532227a7b.wasm", 2385702, 2495856], ["p/c-284e20ee831dec1a.wasm", 1885263, 2030784], ["p/c-e8ac4739a96c353a.wasm", 4602635, 4776224], ["p/c-615ca4dbae54edfb.wasm", 2938849, 3080832], ["p/c-dcb2929655976c5f.wasm", 1482848, 2016272], ["p/c-79bde752e7169726.wasm", 2091192, 2735312], ["p/c-a1f7d3e295794def.wasm", 1344449, 2039952], ["p/c-eb844149cf8112ff.wasm", 1927775, 2195392], ["p/c-4f5a2f24edee3a7f.wasm", 2008818, 2023712], ["p/c-d7be032096f686d6.wasm", 1484419, 2015520], ["p/c-1051f317bce13f5f.wasm", 4874120, 5084736], ["p/c-a9f9ee4ef53bd892.wasm", 1948679, 2048976], ["p/c-d6aef84dd9cdadda.wasm", 1955940, 2024496], ["p/c-ab5202cf8202a6cb.wasm", 2464559, 2508992], ["p/c-3d3314188e68089f.wasm", 2369355, 2384176], ["p/c-95e2079b56897deb.wasm", 2135326, 2159648], ["p/c-6aca25f2238c6b8c.wasm", 2368535, 2382304], ["p/c-3d3b388a7118991d.wasm", 1967322, 2001376], ["p/c-55b74b1faa110140.wasm", 2526299, 2534672], ["p/c-8675027f9fd1b5aa.wasm", 1991247, 2003936], ["p/c-538fe2e5a8e6cdfd.wasm", 2182899, 2184464], ["p/c-8e7c8dd1cf6ca24e.wasm", 2511764, 2511200], ["p/c-fe39e010623f8b46.wasm", 2168507, 2167824], ["p/c-39e99f63fc2e5e14.wasm", 2884406, 2883680], ["p/c-46332c02fd415adf.wasm", 1569319, 1639680], ["p/c-4c77d8e25eec28cc.wasm", 135791, 301576]],type:'application/octet-stream'}};
+               'index.pck':{p:[["p/c-5f0e1e7c384e20b3.wasm", 45, 112], ["p/c-149456cdef5bc19d.wasm", 1924105, 2427872], ["p/c-35796441e979d250.wasm", 1947680, 2116512], ["p/c-43fcbd95a300c167.wasm", 2105481, 2218576], ["p/c-17d643627e0390b2.wasm", 1959262, 2132304], ["p/c-1f9e49c254cce4a2.wasm", 2039381, 2193664], ["p/c-9a0bc87a56bfafff.wasm", 2163725, 2455744], ["p/c-faeb7ca311ec375a.wasm", 2060329, 2160320], ["p/c-85c8504e4b398297.wasm", 3658099, 3815584], ["p/c-ee0f6ae8299e0e68.wasm", 2611900, 2789584], ["p/c-2cc29b907c6031e2.wasm", 1922725, 2041136], ["p/c-07073cc16ca600bd.wasm", 2670219, 2846080], ["p/c-90d68e6597a74db5.wasm", 1883224, 2018464], ["p/c-26f2e9e57a910546.wasm", 2150746, 2320592], ["p/c-726fbe5e3f549099.wasm", 2366308, 2551168], ["p/c-bc84fe749e461a18.wasm", 1920715, 2054496], ["p/c-1efdd3c838e665b0.wasm", 8298470, 8497088], ["p/c-3d4031cc983d2aa9.wasm", 5754977, 5790048], ["p/c-537c23d0de9608a6.wasm", 4339808, 4447520], ["p/c-f0c7b8377a3d0519.wasm", 1948227, 2026848], ["p/c-cce9795508d90605.wasm", 2198600, 2244224], ["p/c-e69d14e626de0839.wasm", 2148985, 2206432], ["p/c-628d642532227a7b.wasm", 2385702, 2495856], ["p/c-284e20ee831dec1a.wasm", 1885263, 2030784], ["p/c-e8ac4739a96c353a.wasm", 4602635, 4776224], ["p/c-615ca4dbae54edfb.wasm", 2938849, 3080832], ["p/c-dcb2929655976c5f.wasm", 1482848, 2016272], ["p/c-79bde752e7169726.wasm", 2091192, 2735312], ["p/c-a1f7d3e295794def.wasm", 1344449, 2039952], ["p/c-06543f113566e9a3.wasm", 2039236, 2306848], ["p/c-fdb21985548715e9.wasm", 2009053, 2023952], ["p/c-ece4ae49f47813a7.wasm", 1512248, 2044560], ["p/c-1051f317bce13f5f.wasm", 4874120, 5084736], ["p/c-a9f9ee4ef53bd892.wasm", 1948679, 2048976], ["p/c-d6aef84dd9cdadda.wasm", 1955940, 2024496], ["p/c-ab5202cf8202a6cb.wasm", 2464559, 2508992], ["p/c-3d3314188e68089f.wasm", 2369355, 2384176], ["p/c-95e2079b56897deb.wasm", 2135326, 2159648], ["p/c-6aca25f2238c6b8c.wasm", 2368535, 2382304], ["p/c-3d3b388a7118991d.wasm", 1967322, 2001376], ["p/c-55b74b1faa110140.wasm", 2526299, 2534672], ["p/c-8675027f9fd1b5aa.wasm", 1991247, 2003936], ["p/c-538fe2e5a8e6cdfd.wasm", 2182899, 2184464], ["p/c-8e7c8dd1cf6ca24e.wasm", 2511764, 2511200], ["p/c-fe39e010623f8b46.wasm", 2168507, 2167824], ["p/c-39e99f63fc2e5e14.wasm", 2884406, 2883680], ["p/c-46332c02fd415adf.wasm", 1569319, 1639680], ["p/c-993b1e948646e677.wasm", 135816, 301576]],type:'application/octet-stream'}};
   for(const o of Object.values(PARTS)){ o.taille=o.p.reduce((s,m)=>s+m[1],0); o.brut=o.p.reduce((s,m)=>s+m[2],0); }
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
@@ -516,7 +543,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":123585960,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":123726696,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
