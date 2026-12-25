@@ -357,7 +357,11 @@ body {
     }catch(e){ return null; }
   }
   if('speechSynthesis' in window){ try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=function(){ speechSynthesis.getVoices(); }; }catch(e){} }
-  window.kzArreterParole=function(){ try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} };
+  window._kzAudio=null;
+  window.kzArreterParole=function(){
+    try{ if(window._kzAudio){ window._kzAudio.pause(); window._kzAudio.src=''; window._kzAudio=null; } }catch(e){}
+    try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+  };
   window.kzParler=function(texte,lang,vol){
     try{
       if(!('speechSynthesis' in window)||!texte) return;
@@ -370,6 +374,30 @@ body {
       u.volume=Math.max(0,Math.min(1,vol===undefined?0.85:Number(vol)));
       speechSynthesis.speak(u);
     }catch(e){}
+  };
+  // Lecture studio ElevenLabs à la demande (voix/<lang>/<id>.mp3, 0 Mo dans le .pck) avec repli synthèse vocale
+  window.kzJouerVoix=function(url,texteFallback,lang,vol){
+    window.kzArreterParole();
+    const v=Math.max(0,Math.min(1,vol===undefined?0.85:Number(vol)));
+    if(v<=0.01) return;
+    if(url){
+      try{
+        const a=new Audio(url);
+        a.volume=v;
+        window._kzAudio=a;
+        let retombe=false;
+        const secours=function(){
+          if(retombe||window._kzAudio!==a) return;
+          retombe=true; window._kzAudio=null;
+          if(texteFallback) window.kzParler(texteFallback,lang,v);
+        };
+        a.addEventListener('error',secours,{once:true});
+        const p=a.play();
+        if(p&&p.catch) p.catch(secours);
+        return;
+      }catch(e){}
+    }
+    if(texteFallback) window.kzParler(texteFallback,lang,v);
   };
   maj();
   b.addEventListener('click',function(){
@@ -425,7 +453,7 @@ body {
   // version à l'autre (outils/morceaux_pck.py) : [nom, taille compressée, taille réelle]. Après une mise à jour,
   // le navigateur ne retélécharge que les morceaux nouveaux ; tous les autres sont déjà gardés dans l'appareil.
   const PARTS={'index.wasm':{p:[["p/c-f59bb48372f99f45.wasm", 2338919, 8000000], ["p/c-ade556cd28bdcda0.wasm", 1936072, 8000000], ["p/c-e015e6e4807f8457.wasm", 1669325, 8000000], ["p/c-6f02225b846ff9f6.wasm", 1612558, 8000000], ["p/c-e30241829918f7ee.wasm", 2500312, 7514754]],type:'application/wasm'},
-               'index.pck':{p:[["p/c-09f82ccfbc4b6c76.wasm", 45, 112], ["p/c-149456cdef5bc19d.wasm", 1924105, 2427872], ["p/c-ab8d33e5251f0537.wasm", 1858473, 2007088], ["p/c-b485d9f336adb261.wasm", 2235588, 2373248], ["p/c-6e576c43af8d6bc3.wasm", 1889764, 2065456], ["p/c-1a6ce5b9016831fd.wasm", 3782863, 4183584], ["p/c-0323b2cacc0b24be.wasm", 2403692, 2524320], ["p/c-9398f9ea4184927d.wasm", 2219922, 2320192], ["p/c-8426ba6f030c2c64.wasm", 2154186, 2327488], ["p/c-ff6054a4eb1c4ea9.wasm", 2198718, 2347392], ["p/c-2b2bb6c34fa8605c.wasm", 1995664, 2146736], ["p/c-b715d25d51f7166e.wasm", 2137547, 2291664], ["p/c-5ae1a17c0a51d890.wasm", 2662072, 2891264], ["p/c-cdcc7ed0b165f4be.wasm", 2113629, 2254320], ["p/c-eac26aa21cbff107.wasm", 2118069, 2250272], ["p/c-65267570689022e4.wasm", 2064363, 2184720], ["p/c-3d7265c8a1731cf4.wasm", 1984620, 2813696], ["p/c-ba209d2a1f644206.wasm", 2389664, 2435968], ["p/c-d148f0ee9f26b7a4.wasm", 2248080, 2340032], ["p/c-3861176742352de6.wasm", 2237966, 2332192], ["p/c-284e20ee831dec1a.wasm", 1885263, 2030784], ["p/c-e8ac4739a96c353a.wasm", 4602635, 4776224], ["p/c-615ca4dbae54edfb.wasm", 2938849, 3080832], ["p/c-c91ea0f2772b01ef.wasm", 1481852, 2036448], ["p/c-bd3fd91453f4d659.wasm", 1709085, 2005856], ["p/c-7480dcf3795376ef.wasm", 2033474, 2047312], ["p/c-e69e32d8e886da9b.wasm", 1588066, 2128720], ["p/c-65c8ec79b2ea1c1d.wasm", 4552276, 4753120], ["p/c-a9f9ee4ef53bd892.wasm", 1948679, 2048976], ["p/c-d6aef84dd9cdadda.wasm", 1955940, 2024496], ["p/c-1c2b7e323816c6a3.wasm", 2107651, 2155536], ["p/c-0e13a36f310a81a5.wasm", 2167802, 2182736], ["p/c-e621f77d5a84f156.wasm", 1893645, 2119680], ["p/c-6e478e7aa1215fc7.wasm", 2160769, 2194928], ["p/c-bb524add2da1b76f.wasm", 2001750, 2019392], ["p/c-40af0cd1b2318f5c.wasm", 2237326, 2242896], ["p/c-2537b5ca72a3dd83.wasm", 2159468, 2158800], ["p/c-28ec5db62457e9b9.wasm", 2171547, 2170864], ["p/c-5338d0a1c253840f.wasm", 2184615, 2183968], ["p/c-1f830403099b3f3a.wasm", 1088220, 1158592], ["p/c-df89a4a3d3c73ee4.wasm", 135150, 300168]],type:'application/octet-stream'}};
+               'index.pck':{p:[["p/c-d5989f24c6e05c7b.wasm", 45, 112], ["p/c-149456cdef5bc19d.wasm", 1924105, 2427872], ["p/c-ab8d33e5251f0537.wasm", 1858473, 2007088], ["p/c-b485d9f336adb261.wasm", 2235588, 2373248], ["p/c-6e576c43af8d6bc3.wasm", 1889764, 2065456], ["p/c-1a6ce5b9016831fd.wasm", 3782863, 4183584], ["p/c-0323b2cacc0b24be.wasm", 2403692, 2524320], ["p/c-9398f9ea4184927d.wasm", 2219922, 2320192], ["p/c-8426ba6f030c2c64.wasm", 2154186, 2327488], ["p/c-ff6054a4eb1c4ea9.wasm", 2198718, 2347392], ["p/c-2b2bb6c34fa8605c.wasm", 1995664, 2146736], ["p/c-b715d25d51f7166e.wasm", 2137547, 2291664], ["p/c-5ae1a17c0a51d890.wasm", 2662072, 2891264], ["p/c-cdcc7ed0b165f4be.wasm", 2113629, 2254320], ["p/c-eac26aa21cbff107.wasm", 2118069, 2250272], ["p/c-65267570689022e4.wasm", 2064363, 2184720], ["p/c-3d7265c8a1731cf4.wasm", 1984620, 2813696], ["p/c-ba209d2a1f644206.wasm", 2389664, 2435968], ["p/c-d148f0ee9f26b7a4.wasm", 2248080, 2340032], ["p/c-3861176742352de6.wasm", 2237966, 2332192], ["p/c-284e20ee831dec1a.wasm", 1885263, 2030784], ["p/c-e8ac4739a96c353a.wasm", 4602635, 4776224], ["p/c-615ca4dbae54edfb.wasm", 2938849, 3080832], ["p/c-c91ea0f2772b01ef.wasm", 1481852, 2036448], ["p/c-77e3afda518fda4e.wasm", 1709298, 2006048], ["p/c-7480dcf3795376ef.wasm", 2033474, 2047312], ["p/c-42ccc32e1bb61e3d.wasm", 1591269, 2131456], ["p/c-65c8ec79b2ea1c1d.wasm", 4552276, 4753120], ["p/c-a9f9ee4ef53bd892.wasm", 1948679, 2048976], ["p/c-d6aef84dd9cdadda.wasm", 1955940, 2024496], ["p/c-1c2b7e323816c6a3.wasm", 2107651, 2155536], ["p/c-0e13a36f310a81a5.wasm", 2167802, 2182736], ["p/c-e621f77d5a84f156.wasm", 1893645, 2119680], ["p/c-6e478e7aa1215fc7.wasm", 2160769, 2194928], ["p/c-bb524add2da1b76f.wasm", 2001750, 2019392], ["p/c-40af0cd1b2318f5c.wasm", 2237326, 2242896], ["p/c-2537b5ca72a3dd83.wasm", 2159468, 2158800], ["p/c-28ec5db62457e9b9.wasm", 2171547, 2170864], ["p/c-5338d0a1c253840f.wasm", 2184615, 2183968], ["p/c-1f830403099b3f3a.wasm", 1088220, 1158592], ["p/c-6fcc4e940ef55fb3.wasm", 135130, 300168]],type:'application/octet-stream'}};
   for(const o of Object.values(PARTS)){ o.taille=o.p.reduce((s,m)=>s+m[1],0); o.brut=o.p.reduce((s,m)=>s+m[2],0); }
   const total=Object.values(PARTS).reduce((s,o)=>s+o.taille,0); let recu=0;
   const label=document.getElementById('kz-charge'), txt=document.getElementById('kz-charge-txt'), barre=document.getElementById('kz-charge-barre'), info=document.getElementById('kz-charge-info');
@@ -543,7 +571,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":94337944,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":94340872,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
